@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contrôle Store & Lampes</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: linear-gradient(135deg, #c8d2e3, #e2ecf8); color: #1a1a2e; min-height: 100vh; padding: 20px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .header { text-align: center; margin-bottom: 2rem; }
+    .title { font-size: 2.2rem; font-weight: 700; background: linear-gradient(90deg, #5b4ce6, #00c4c9); -webkit-background-clip: text; color: transparent; }
+    .subtitle { font-size: 1rem; color: #1a1a2e; opacity: 0.7; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; max-width: 1000px; margin: 0 auto; box-shadow: 0 4px 20px rgba(0,0,0,0.05); padding: 1rem; border-radius: 12px; }
+    .card { background: rgba(255,255,255,0.35); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 1.5rem; box-shadow: 0 3px 12px rgba(0,0,0,0.1); transition: transform 0.3s; }
+    .card:hover { transform: translateY(-3px); }
+    .card.mode-card { max-width: 220px; }
+    .card-header { display: flex; align-items: center; margin-bottom: 1rem; }
+    .card-icon { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-right: 1rem; background: linear-gradient(135deg, #5b4ce6, #8b7dfe); }
+    .card-title { font-size: 1.2rem; font-weight: 600; }
+    .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+    .btn { padding: 0.8rem; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; color: #fff; transition: all 0.3s; display: flex; align-items: center; justify-content: center; }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 3px 8px rgba(0,0,0,0.2); }
+    .btn.active { animation: pulse 2s infinite; }
+    .btn-success { background: linear-gradient(135deg, #00a876, #4ce6a8); }
+    .btn-danger { background: linear-gradient(135deg, #c22526, #ff5e5e); }
+    .toggle { position: relative; display: inline-block; width: 50px; height: 24px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #ccc; border-radius: 24px; transition: 0.3s; }
+    .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 2px; bottom: 2px; background: #fff; border-radius: 50%; transition: 0.3s; }
+    input:checked + .slider { background: linear-gradient(135deg, #5b4ce6, #8b7dfe); }
+    input:checked + .slider:before { transform: translateX(26px); }
+    .status { background: rgba(255,255,255,0.35); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 1.5rem; margin-top: 1rem; grid-column: span 2; }
+    .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+    .status-item { background: rgba(255,255,255,0.9); border-radius: 8px; padding: 1rem; }
+    .status-label { font-size: 0.9rem; color: #1a1a2e; opacity: 0.7; display: flex; align-items: center; }
+    .status-value { font-size: 1.2rem; font-weight: 600; background: linear-gradient(90deg, #5b4ce6, #00c4c9); -webkit-background-clip: text; color: transparent; }
+    .graph { margin-top: 1rem; }
+    .graph-header { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.5rem; }
+    .graph-container { height: 8px; background: rgba(0,0,0,0.1); border-radius: 4px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.1); }
+    .graph-level { height: 100%; background: linear-gradient(90deg, #00c4c9, #5b4ce6); transition: width 1s ease-out; }
+    .notification { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: #1a1a2e; color: #fff; padding: 0.8rem 1.5rem; border-radius: 8px; box-shadow: 0 3px 10px rgba(0,0,0,0.2); opacity: 0; transition: opacity 0.4s; }
+    .notification.show { opacity: 1; }
+    .notification.success { background: #00a876; }
+    .notification.error { background: #c22526; }
+    .loader { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: #fff; animation: spin 1s infinite; margin-left: 0.5rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    @media (max-width: 768px) {
+      .container { padding: 15px; }
+      .title { font-size: 1.8rem; }
+      .btn-group { grid-template-columns: 1fr; }
+      .card { padding: 1.2rem; }
+      .card.mode-card { max-width: 200px; }
+      .status { grid-column: span 1; }
+    }
+    @media (min-width: 1200px) {
+      .title { font-size: 2.5rem; }
+      .subtitle { font-size: 1.1rem; }
+      .card-icon { width: 44px; height: 44px; }
+      .card-title { font-size: 1.3rem; }
+      .btn { padding: 0.9rem; font-size: 1rem; }
+      .status-label { font-size: 1rem; }
+      .status-value { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1 class="title">Contrôle Store & Lampes</h1>
+      <p class="subtitle">Contrôle intelligent de votre store et éclairage</p>
+    </header>
+    <div class="grid">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+              <path d="M12 19V5M5 12l7-7 7 7"/>
+            </svg>
+          </div>
+          <h2 class="card-title">Store</h2>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-success" onclick="sendCommand('/ouvrir')" id="btn-open">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+              <path d="M12 19V5"/>
+            </svg>
+            Ouvrir
+          </button>
+          <button class="btn btn-danger" onclick="sendCommand('/fermer')" id="btn-close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+              <path d="M12 5v14"/>
+            </svg>
+            Fermer
+          </button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background: linear-gradient(135deg, #f06292, #ff8ab8);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+              <path d="M12 8a4 4 0 0 0-4 4c0 2.76 4 6 4 6s4-3.24 4-6a4 4 0 0 0-4-4z"/>
+            </svg>
+          </div>
+          <h2 class="card-title">Lampe 1</h2>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-success" onclick="sendCommand('/lampe1_on')" id="btn-lamp1-on">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41M12 8a4 4 0 0 0-4 4c0 2.76 4 6 4 6s4-3.24 4-6a4 4 0 0 0-4-4z"/>
+            </svg>
+            Allumer
+          </button>
+          <button class="btn btn-danger" onclick="sendCommand('/lampe1_off')" id="btn-lamp1-off">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+              <path d="M12 8a4 4 0 0 0-4 4c0 2.76 4 6 4 6s4-3.24 4-6a4 4 0 0 0-4-4z"/>
+            </svg>
+            Éteindre
+          </button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon" style="background: linear-gradient(135deg, #f06292, #ff8ab8);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+              <path d="M12 8a4 4 0 0 0-4 4c0 2.76 4 6 4 6s4-3.24 4-6a4 4 0 0 0-4-4z"/>
+            </svg>
+          </div>
+          <h2 class="card-title">Lampe 2</h2>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-success" onclick="sendCommand('/lampe2_on')" id="btn-lamp2-on">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41M12 8a4 4 0 0 0-4 4c0 2.76 4 6 4 6s4-3.24 4-6a4 4 0 0 0-4-4z"/>
+            </svg>
+            Allumer
+          </button>
+          <button class="btn btn-danger" onclick="sendCommand('/lampe2_off')" id="btn-lamp2-off">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+              <path d="M12 8a4 4 0 0 0-4 4c0 2.76 4 6 4 6s4-3.24 4-6a4 4 0 0 0-4-4z"/>
+            </svg>
+            Éteindre
+          </button>
+        </div>
+      </div>
+      <div class="card mode-card">
+        <div class="card-header">
+          <div class="card-icon" style="background: linear-gradient(135deg, #00c4c9, #00e5e5);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+              <path d="M12 2a10 10 0 0 0-9 6h18a10 10 0 0 0-9-6z"/>
+            </svg>
+          </div>
+          <h2 class="card-title">Mode</h2>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="mode-toggle" onclick="sendCommand('/mode_toggle')">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="status">
+        <div class="status-grid">
+          <div class="status-item">
+            <span class="status-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a1a2e" stroke-width="2">
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+              </svg>
+              Luminosité
+            </span>
+            <span class="status-value" id="lum-value">0</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a1a2e" stroke-width="2">
+                <path d="M12 19V5"/>
+              </svg>
+              Store
+            </span>
+            <span class="status-value" id="store">-</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a1a2e" stroke-width="2">
+                <path d="M12 8a4 4 0 0 0-4 4c0 2.76 4 6 4 6s4-3.24 4-6a4 4 0 0 0-4-4z"/>
+              </svg>
+              Lampe 1
+            </span>
+            <span class="status-value" id="lampe1">-</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a1a2e" stroke-width="2">
+                <path d="M12 8a4 4 0 0 0-4 4c0 2.76 4 6 4 6s4-3.24 4-6a4 4 0 0 0-4-4z"/>
+              </svg>
+              Lampe 2
+            </span>
+            <span class="status-value" id="lampe2">-</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a1a2e" stroke-width="2">
+                <path d="M12 2a10 10 0 0 0-9 6h18a10 10 0 0 0-9-6z"/>
+              </svg>
+              Mode
+            </span>
+            <span class="status-value" id="mode">-</span>
+          </div>
+        </div>
+        <div class="graph">
+          <div class="graph-header">
+            <span>Niveau de Luminosité</span>
+            <span id="lum-percentage">0%</span>
+          </div>
+          <div class="graph-container">
+            <div class="graph-level" id="lum-bar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notification" id="notification">
+      <span id="notification-message">Notification</span>
+    </div>
+  </div>
+  <script>
+    let isProcessing = false;
+    function sendCommand(endpoint) {
+      if (isProcessing) return;
+      const btn = event.currentTarget;
+      const orig = btn ? btn.innerHTML : '';
+      try {
+        isProcessing = true;
+        if (btn) {
+          btn.innerHTML = orig + '<span class="loader"></span>';
+          btn.disabled = true;
+        }
+        fetch(endpoint).then(res => {
+          if (!res.ok) throw new Error('Erreur réseau');
+          updateStatus();
+          showNotification('Action exécutée', 'success');
+        }).catch(err => {
+          console.error('Erreur:', err);
+          showNotification('Erreur', 'error');
+        }).finally(() => {
+          if (btn) {
+            btn.innerHTML = orig;
+            btn.disabled = false;
+          }
+          isProcessing = false;
+        });
+      } catch (err) {
+        showNotification('Erreur', 'error');
+        if (btn) {
+          btn.innerHTML = orig;
+          btn.disabled = false;
+        }
+        isProcessing = false;
+      }
+    }
+    function updateStatus() {
+      fetch('/status').then(res => res.json()).then(data => {
+        document.getElementById('store').textContent = data.store;
+        document.getElementById('lampe1').textContent = data.lampe1;
+        document.getElementById('lampe2').textContent = data.lampe2;
+        document.getElementById('mode').textContent = data.mode;
+        document.getElementById('mode-toggle').checked = data.mode === 'AUTO';
+        const lum = parseInt(data.luminosity);
+        document.getElementById('lum-value').textContent = lum;
+        const perc = Math.round((lum / 4095) * 100);
+        document.getElementById('lum-percentage').textContent = `${perc}%`;
+        document.getElementById('lum-bar').style.width = `${perc}%`;
+        document.getElementById('btn-open').classList.toggle('active', data.store === 'OUVERT');
+        document.getElementById('btn-close').classList.toggle('active', data.store === 'FERMÉ');
+        document.getElementById('btn-lamp1-on').classList.toggle('active', data.lampe1 === 'ALLUMÉE');
+        document.getElementById('btn-lamp1-off').classList.toggle('active', data.lampe1 === 'ÉTEINTE');
+        document.getElementById('btn-lamp2-on').classList.toggle('active', data.lampe2 === 'ALLUMÉE');
+        document.getElementById('btn-lamp2-off').classList.toggle('active', data.lampe2 === 'ÉTEINTE');
+      }).catch(err => {
+        console.error('Erreur:', err);
+        showNotification('Erreur de mise à jour', 'error');
+      });
+    }
+    function showNotification(msg, type) {
+      const notif = document.getElementById('notification');
+      notif.className = `notification ${type}`;
+      document.getElementById('notification-message').textContent = msg;
+      notif.classList.add('show');
+      setTimeout(() => notif.classList.remove('show'), 3000);
+    }
+    setInterval(updateStatus, 3000);
+    document.addEventListener('DOMContentLoaded', updateStatus);
+  </script>
+</body>
+</html>
